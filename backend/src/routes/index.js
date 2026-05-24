@@ -18,6 +18,7 @@ import updates   from './updates.routes.js';
 import storage   from './storage.routes.js';
 import logs      from './logs.routes.js';
 import docker    from './docker.routes.js';
+import speedtest from './speedtest.routes.js';
 
 const v1 = Router();
 v1.use('/health',    health);
@@ -38,6 +39,7 @@ v1.use('/updates',   updates);
 v1.use('/storage',   storage);
 v1.use('/logs',      logs);
 v1.use('/docker',    docker);
+v1.use('/speedtest', speedtest);
 
 export const apiRouter = Router();
 apiRouter.use('/v1', v1);

@@ -270,8 +270,39 @@ export function AgentPage() {
   );
 }
 
-function ChatHeader({ status, active }) {
-  const toolCount = 14; // matches ai-tools.js registry — update if you add tools
+function ChatHeader({ status, active, messages }) {
+  const toolCount   = status?.toolCount ?? 0;
+  const hasMessages = (messages?.length || 0) > 0;
+  const title       = active?.title || 'no conversation';
+
+  const copyMd = () => {
+    if (!hasMessages) return;
+    copyToClipboard(conversationToMarkdown({ title, messages }), 'copied conversation as markdown');
+  };
+  const copyJson = () => {
+    if (!hasMessages) return;
+    copyToClipboard(
+      conversationToJson({ id: active?.id, title, messages }),
+      'copied conversation JSON',
+    );
+  };
+  const downloadMd = () => {
+    if (!hasMessages) return;
+    downloadFile(
+      conversationToMarkdown({ title, messages }),
+      safeFilename(title, 'md'),
+      'text/markdown',
+    );
+  };
+  const downloadJson = () => {
+    if (!hasMessages) return;
+    downloadFile(
+      conversationToJson({ id: active?.id, title, messages }),
+      safeFilename(title, 'json'),
+      'application/json',
+    );
+  };
+
   return (
     <header className="px-6 py-2.5 border-b border-border flex items-center justify-between bg-surface/30">
       <div className="flex items-center gap-3 min-w-0">
@@ -279,9 +310,7 @@ function ChatHeader({ status, active }) {
           <Sparkles size={14} className="text-info" />
         </div>
         <div className="min-w-0">
-          <div className="text-[13.5px] text-text-bright font-mono truncate">
-            {active?.title || 'no conversation'}
-          </div>
+          <div className="text-[13.5px] text-text-bright font-mono truncate">{title}</div>
           <div className="text-[10.5px] font-mono text-text-dimmer flex items-center gap-2 mt-px">
             <span className="size-1.5 rounded-full bg-up animate-pulse-dot" />
             <span>{status?.model || '—'}</span>
@@ -290,16 +319,43 @@ function ChatHeader({ status, active }) {
           </div>
         </div>
       </div>
-      <div className="hidden md:flex items-center gap-4 text-[10.5px] font-mono text-text-dimmer">
-        <span className="flex items-center gap-1">
-          <Cpu size={11} className="text-info" />
-          langgraph
-        </span>
-        <span className="flex items-center gap-1">
-          <Zap size={11} className="text-up" />
-          {toolCount} tools
-        </span>
+      <div className="flex items-center gap-3">
+        <div className="hidden md:flex items-center gap-4 text-[10.5px] font-mono text-text-dimmer">
+          <span className="flex items-center gap-1">
+            <Cpu size={11} className="text-info" />
+            langgraph
+          </span>
+          <span className="flex items-center gap-1">
+            <Zap size={11} className="text-up" />
+            {toolCount} tools
+          </span>
+        </div>
+        <div className="flex items-center gap-1">
+          <HeaderButton onClick={copyMd}       disabled={!hasMessages} title="copy as markdown" icon={Copy} />
+          <HeaderButton onClick={copyJson}     disabled={!hasMessages} title="copy raw JSON (debug)" icon={Braces} />
+          <HeaderButton onClick={downloadMd}   disabled={!hasMessages} title="download .md" icon={Download} />
+          <HeaderButton onClick={downloadJson} disabled={!hasMessages} title="download .json" icon={Download} variant="alt" />
+        </div>
       </div>
     </header>
+  );
+}
+
+function HeaderButton({ onClick, disabled, title, icon: Icon, variant }) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      title={title}
+      className={
+        'grid h-7 w-7 place-items-center rounded-md border text-text-dimmer transition-colors ' +
+        (disabled
+          ? 'border-border/40 opacity-40 cursor-not-allowed'
+          : 'border-border bg-surface/60 hover:text-text hover:bg-surface-2 ' +
+            (variant === 'alt' ? 'hover:border-up/40 hover:text-up' : 'hover:border-info/30 hover:text-info'))
+      }
+    >
+      <Icon size={12} />
+    </button>
   );
 }
