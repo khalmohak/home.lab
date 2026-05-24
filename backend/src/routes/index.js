@@ -1,0 +1,43 @@
+// Mounts every sub-router under the v1 API namespace.
+import { Router } from 'express';
+import health   from './health.routes.js';
+import system   from './system.routes.js';
+import services from './services.routes.js';
+import hosts    from './hosts.routes.js';
+import fs       from './fs.routes.js';
+import postgres from './postgres.routes.js';
+import settings from './settings.routes.js';
+import ai       from './ai.routes.js';
+import auth     from './auth.routes.js';
+import systemd  from './systemd.routes.js';
+import schedules from './schedules.routes.js';
+import processes from './processes.routes.js';
+import bookmarks from './bookmarks.routes.js';
+import secrets   from './secrets.routes.js';
+import updates   from './updates.routes.js';
+import storage   from './storage.routes.js';
+import logs      from './logs.routes.js';
+import docker    from './docker.routes.js';
+
+const v1 = Router();
+v1.use('/health',    health);
+v1.use('/auth',      auth);
+v1.use('/system',    system);
+v1.use('/services',  services);
+v1.use('/hosts',     hosts);
+v1.use('/fs',        fs);
+v1.use('/postgres',  postgres);
+v1.use('/settings',  settings);
+v1.use('/ai',        ai);
+v1.use('/systemd',   systemd);
+v1.use('/schedules', schedules);
+v1.use('/processes', processes);
+v1.use('/bookmarks', bookmarks);
+v1.use('/secrets',   secrets);
+v1.use('/updates',   updates);
+v1.use('/storage',   storage);
+v1.use('/logs',      logs);
+v1.use('/docker',    docker);
+
+export const apiRouter = Router();
+apiRouter.use('/v1', v1);

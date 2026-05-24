@@ -1,0 +1,128 @@
+ Cleanup wins this dashboard should help you do
+
+  1. PG consolidation: pg_dump teak-db (and optionally n8n/npm), restore into native PG14, update app configs, remove the docker
+  postgres images. Saves ~3 containers + RAM.
+  2. Kill the duplicate proxy manager (proxy-manager-* stack) now that you have working NPM at :81.
+  3. Drill into /media/8tb before it fills.
+  4. Decide on Caddy — installed but not in the running-units list. Either commission it or apt purge.
+
+  ---
+  Pages — concrete spec for each
+
+  1. Service Drawer (per-card, slide-out) — highest leverage
+
+  Click any card → side drawer opens. Tabs:
+  - Status — current detail you already show
+  - Logs — last 500 lines, follow toggle, filter (docker logs -f / journalctl -u … -f streamed viaSSE)
+  - Actions — start/stop/restart, for docker: pull+recreate, prune; for systemd: reload, enable/disable
+  - Shell — xterm.js connected to docker exec or systemd-run --user --shell over WebSocket
+  - Config — view & edit the relevant compose file or unit file (with diff before save)
+
+  2. Postgres Manager — your stated ask
+
+  Connects to native PG14 on :5433 via local socket, its run by apt .
+  Credentials configured via .env (see .env.example).
+  - Databases tab: list with size, owner, encoding, connections; create / rename / drop; pg_dump button; "vacuum analyze" action
+  - Roles tab: list users + their grants, create role w/ checkboxes (LOGIN/SUPERUSER/CREATEDB/REPLICATION), set/reset password, drop
+  - Query runner: monaco editor, run SQL, table of results, EXPLAIN button, save snippets
+  - Activity: live pg_stat_activity view, kill query button, long-running query highlighter
+  - Replication & settings: show key pg_settings rows, reload config, view current WAL
+  - Schemas/tables drilldown: pick DB → list tables w/ row counts + sizes → click table → columns/indexes/sample rows
+  - Backups: list dumps under /var/backups/postgres/, "dump now" + scheduled dump section (writes a systemd timer)
+
+  3. Docker Manager
+
+  - Containers: full list w/ stats (CPU, mem, net), inline start/stop/restart/recreate/logs/exec
+  - Compose stacks: auto-discover docker-compose.yml under /opt/stacks/, /home/mohak/, /srv/ — show services per stack,
+  up/down/pull/recreate per stack
+  - Images: list, last-used, dangling, docker image prune button (with preview of what'll go)
+  - Volumes: list, size on disk, attached containers, prune unused
+  - Networks: list, attached containers, ports map
+  - Compose editor: open any compose file, monaco edit, validate (docker compose config), apply
+
+  4. Systemd Manager
+
+  - List all .service, .timer, .socket units (filter by state)
+  - Per unit: start/stop/restart/reload, enable/disable, view unit file, view drop-ins, journal tail, masked toggle
+  - Timer panel: next/last run, calendar spec preview, "run now"
+  - "Unit editor": create new unit/timer from a form (User/WorkingDirectory/ExecStart/Restart fields), writes to
+  /etc/systemd/system/*.service and daemon-reloads
+
+  5. Reverse Proxy Panel
+
+  - Pull NPM's SQLite (/opt/stacks/nginx-proxy-manager/data/nginx/proxy_host/) — list proxy hosts with cert status, upstream
+  - Pull Caddy config (if Caddy is in use)
+  - Conflict detector: scans configs + UFW + ss -tlnp and surfaces things like "port 81 open but no proxy host," "two proxies both claim
+   *.foo.lab"
+  - Add proxy host wizard that writes via NPM's API
+  - Per-host: cert renewal, traffic logs (if NPM exposes), test from each of your hosts (local/lan/tailscale — same switcher concept)
+
+  6. Storage Explorer
+
+  - Per-mount card (you have 5: /, /recovery, /media/8tb, /media/MohakDrive11, /media/Drive3, /media/DontTouch)
+  - Treemap of any directory (uses du --max-depth=1 -b walked recursively, cached)
+  - Big files finder — top 50 over N MB, paginated
+  - Mount manager — view /etc/fstab, see what's not mounted; "mount now" / "remount"
+  - Smart data per drive (smartctl -A) — show reallocated sectors, temp, hours
+
+  7. Logs (unified)
+
+  - Sources: docker logs, journalctl, file paths (/var/log/postgresql/*, custom)
+  - Live tail + search (regex), highlight, level filter
+  - Save filters as "log views" (e.g., "Plex errors", "n8n executions")
+  - Background "alerts" you can configure (X errors in Y mins) — writes to a notifications panel
+
+  8. Network & Firewall
+
+  - Live UFW rules with descriptions — add/delete/move from UI (ufw insert N allow …)
+  - Listening ports map (ss -tlnp) cross-referenced with container ownership
+  - Interfaces: enp8s0, br-*, docker0, tailscale0, zerotier — show IPs, traffic counters
+  - "Open port wizard": picks service, ports, source — generates the right ufw allow and runs it
+
+  9. Updates Dashboard
+
+  - apt list --upgradable (with security flag)
+  - Outdated container images (docker compare local digest vs remote) — flag stacks needing compose pull
+  - "Restart needed" flags (needrestart output)
+  - One-click apt upgrade (confirm) + per-stack compose pull && up -d
+
+  10. Backup Status (eventually)
+
+  - Discover restic/borg repos if any (you don't have one yet — consider it given /media/8tb is single-disk + 92% full)
+  - Show snapshot timeline, last success, sizes per source
+  - Trigger backup, prune old, integrity check
+
+  11. Cron + Timer Manager
+
+  - Read /etc/crontab, /etc/cron.d/*, user crontabs
+  - Read systemd timers (overlaps with #4 — could just live there)
+  - Add/edit/delete from a form, with cron-expression preview
+
+  12. Process Explorer
+
+  - Live top-style table, sort by CPU/RAM/IO, group by container/user
+  - Per process: open files, network connections, kill (SIGTERM/SIGKILL)
+  - Memory heatmap
+
+  ---
+  Tech foundation — what to install
+
+  tailwindcss + @tailwindcss/forms + @tailwindcss/typography
+  lucide-react                          # icons
+  react-router-dom                      # multi-page
+  @tanstack/react-query                 # caching & polling
+  sonner                                # toasts
+  class-variance-authority + clsx       # variant helpers
+  @radix-ui/react-dialog                # drawer/modal primitives (unstyled, a11y)
+  @radix-ui/react-dropdown-menu
+  @radix-ui/react-tooltip
+  @radix-ui/react-tabs
+  @monaco-editor/react                  # SQL/config editor
+  @xterm/xterm + @xterm/addon-fit       # web shell
+  recharts                              # charts (CPU/mem timeseries, disk treemap-lite)
+
+  Layout: collapsible left sidebar with Lucide icons (Home, Database, Boxes, Cog, HardDrive, Network, ScrollText, Shield, Download, Cpu,
+   Terminal), top bar keeps your host switcher + clock, main pane is the active route. Color tokens carry over from current dark theme
+  into Tailwind config.
+
+  --- 

@@ -1,0 +1,29 @@
+{
+  "name": "homelab-dashboard-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "home.lab backend — Express API + LangGraph agent over Docker, systemd, Postgres, the filesystem, and the host's PID namespace.",
+  "license": "MIT",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "dependencies": {
+    "@langchain/core": "^0.3.30",
+    "@langchain/langgraph": "^0.2.36",
+    "@langchain/langgraph-checkpoint-sqlite": "^0.1.4",
+    "@langchain/openai": "^0.3.17",
+    "better-sqlite3": "^11.7.0",
+    "cron-parser": "^4.9.0",
+    "dockerode": "^4.0.2",
+    "express": "^4.19.2",
+    "neo4j-driver": "^5.27.0",
+    "node-pty": "^1.0.0",
+    "pg": "^8.13.1",
+    "systeminformation": "^5.23.5",
+    "ws": "^8.18.0",
+    "zod": "^3.24.1"
+  }
+}
